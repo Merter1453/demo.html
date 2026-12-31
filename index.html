@@ -3,120 +3,174 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Fake Earth 3D - Prototype</title>
+<title>Fake Earth 3D - Season 1: Fake Forest</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   body {
     margin: 0; padding: 0; overflow: hidden;
-    background: #1e3522;
+    background: #142617;
     font-family: system-ui, -apple-system, sans-serif;
     touch-action: none;
   }
   canvas { display: block; width: 100vw; height: 100vh; }
 
   #hud {
-    position: absolute; top: 14px; left: 14px; right: 14px;
+    position: absolute; top: 12px; left: 12px; right: 12px;
     display: flex; justify-content: space-between; align-items: center;
     pointer-events: none; z-index: 10;
-    color: #fff; font-weight: 800; font-size: 15px;
-    text-shadow: 0 2px 6px rgba(0,0,0,0.7);
+    color: #fff; font-weight: 800; font-size: 13px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+    gap: 8px;
   }
+  .hud-left, .hud-right { display: flex; gap: 6px; align-items: center; }
   .badge {
-    background: rgba(0,0,0,0.5);
-    padding: 8px 14px; border-radius: 999px;
+    background: rgba(0,0,0,0.58);
+    padding: 7px 12px; border-radius: 999px;
     border: 1px solid rgba(255,255,255,0.22);
     backdrop-filter: blur(4px);
+    pointer-events: auto;
+  }
+  #btn-menu {
+    background: rgba(255, 193, 7, 0.25);
+    border-color: #ffd43b;
+    cursor: pointer;
   }
   #msg {
-    position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
-    background: #ff4757; color: #fff; padding: 8px 16px; border-radius: 10px;
-    font-weight: 800; font-size: 14px; opacity: 0; transition: opacity 0.2s;
+    position: absolute; top: 58px; left: 50%; transform: translateX(-50%);
+    background: #ff4757; color: #fff; padding: 7px 16px; border-radius: 10px;
+    font-weight: 800; font-size: 13px; opacity: 0; transition: opacity 0.2s;
     z-index: 15; pointer-events: none; white-space: nowrap;
     box-shadow: 0 6px 16px rgba(0,0,0,0.35);
   }
+  #invert-warn {
+    position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+    background: #9c36b5; color: #fff; padding: 5px 12px; border-radius: 8px;
+    font-weight: 800; font-size: 12px; display: none; z-index: 15;
+  }
 
-  /* Dokunmatik Joystick */
+  /* Joystick & Jump */
   #joy-zone {
-    position: absolute; bottom: 26px; left: 26px;
-    width: 120px; height: 120px; border-radius: 50%;
+    position: absolute; bottom: 24px; left: 22px;
+    width: 118px; height: 118px; border-radius: 50%;
     background: rgba(255,255,255,0.14);
     border: 2px solid rgba(255,255,255,0.35);
     z-index: 20; touch-action: none;
     display: flex; align-items: center; justify-content: center;
   }
   #joy-knob {
-    width: 52px; height: 52px; border-radius: 50%;
-    background: rgba(255,255,255,0.65);
+    width: 50px; height: 50px; border-radius: 50%;
+    background: rgba(255,255,255,0.7);
     box-shadow: 0 4px 10px rgba(0,0,0,0.3);
     pointer-events: none;
   }
-
-  /* Zıplama Butonu */
   #btn-jump {
-    position: absolute; bottom: 38px; right: 28px;
-    width: 86px; height: 86px; border-radius: 50%;
+    position: absolute; bottom: 36px; right: 24px;
+    width: 84px; height: 84px; border-radius: 50%;
     background: rgba(255,255,255,0.22);
     border: 2px solid rgba(255,255,255,0.55);
-    color: #fff; font-weight: 900; font-size: 15px;
+    color: #fff; font-weight: 900; font-size: 14px;
     display: flex; align-items: center; justify-content: center;
     z-index: 20; backdrop-filter: blur(4px);
     -webkit-tap-highlight-color: transparent;
   }
   #btn-jump:active { background: rgba(255,255,255,0.45); transform: scale(0.94); }
 
-  #overlay {
-    position: absolute; inset: 0; background: rgba(0,0,0,0.75);
+  /* Menus */
+  .modal {
+    position: absolute; inset: 0; background: rgba(12, 24, 14, 0.88);
     display: none; flex-direction: column; align-items: center; justify-content: center;
     z-index: 30; text-align: center; color: #fff; padding: 20px;
+    backdrop-filter: blur(6px);
   }
-  #overlay h1 { color: #ffd43b; margin: 0 0 10px; font-size: 26px; }
-  #overlay p { margin: 0 0 20px; font-size: 16px; color: #e9ecef; }
-  #overlay button {
-    background: #40c057; color: #fff; border: none; padding: 14px 32px;
-    border-radius: 12px; font-size: 17px; font-weight: 800; cursor: pointer;
+  .modal h1 { color: #ffd43b; margin: 0 0 8px; font-size: 26px; }
+  .modal p { margin: 0 0 18px; font-size: 14px; color: #ced4da; }
+  .lvl-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+    max-width: 360px; width: 100%; margin-bottom: 18px;
+  }
+  .lvl-btn {
+    background: #2b8a3e; border: 2px solid #51cf66; color: #fff;
+    padding: 12px 0; border-radius: 12px; font-weight: 900; font-size: 16px;
+    cursor: pointer;
+  }
+  .lvl-btn.active { background: #f59f00; border-color: #ffe066; color: #111; }
+  .btn-main {
+    background: #40c057; color: #fff; border: none; padding: 13px 30px;
+    border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer;
+    margin: 4px;
+  }
+  .btn-sec {
+    background: #495057; color: #fff; border: none; padding: 11px 22px;
+    border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
+    margin: 4px;
   }
 </style>
 </head>
 <body>
 
 <div id="hud">
-  <div class="badge">🌲 Level 1: Fake Forest 3D</div>
-  <div class="badge">💀 Ölüm: <span id="deaths">0</span></div>
+  <div class="hud-left">
+    <div class="badge" id="btn-menu" onclick="openMenu()">☰ Bölüm</div>
+    <div class="badge" id="lvl-title">🌲 Lvl 1/10</div>
+  </div>
+  <div class="hud-right">
+    <div class="badge">💀 <span id="deaths">0</span></div>
+  </div>
 </div>
 <div id="msg"></div>
+<div id="invert-warn">🔄 KONTROLLER TERS!</div>
 
 <div id="joy-zone"><div id="joy-knob"></div></div>
 <div id="btn-jump">ZIPLA</div>
 
-<div id="overlay">
-  <h1>TEBRİKLER! 🎉</h1>
-  <p>3D Ormanı <span id="final-deaths">0</span> ölümle geçtin.</p>
-  <button onclick="fullReset()">Tekrar Oyna</button>
+<!-- Level Select Menu -->
+<div id="menu-modal" class="modal" style="display:flex;">
+  <h1>🌲 FAKE EARTH 3D</h1>
+  <p>Sezon 1: Fake Forest — 10 Bölüm (Kolaydan Zora)</p>
+  <div class="lvl-grid" id="lvl-grid"></div>
+  <button class="btn-main" onclick="startLevel(currentLevel)">OYNA</button>
 </div>
 
-<!-- Three.js CDN -->
+<!-- Level Complete Overlay -->
+<div id="win-modal" class="modal">
+  <h1 id="win-title">BÖLÜM GEÇİLDİ! 🎉</h1>
+  <p id="win-desc">Toplam ölüm: 0</p>
+  <div>
+    <button class="btn-sec" onclick="openMenu()">Bölümler</button>
+    <button class="btn-main" id="btn-next" onclick="nextLevel()">Sonraki Bölüm ▶</button>
+  </div>
+</div>
+
 <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 <script>
-let scene, camera, renderer;
-let player, playerGroup;
-let platforms = [];
-let trees = [];
-let punchTree, gloveMesh, springMesh;
-let flagGroup, flagEscaped = false;
+const TOTAL_LEVELS = 10;
+let currentLevel = 1;
 let deaths = 0;
-let msgTimer = null;
-let won = false;
+let flagEscapesLeft = 1;
+let gameActive = false;
+let invertTimer = 0;
 
-const deathsEl = document.getElementById('deaths');
-const msgEl = document.getElementById('msg');
-const overlay = document.getElementById('overlay');
-
-// Fizik & Kontrol
+let scene, camera, renderer, worldGroup, playerGroup;
+let platforms = [], trees = [], punchTrees = [], spikes = [], rocks = [], movers = [], boulders = [], invertZones = [], flags = [];
+let player = { x: 0, y: 1.5, z: 0 };
 const vel = { x: 0, y: 0, z: 0 };
 let onGround = false;
+let msgTimer = null;
 const joy = { x: 0, y: 0, active: false };
 let jumpPressed = false;
 const keys = {};
+
+const msgEl = document.getElementById('msg');
+const invertWarn = document.getElementById('invert-warn');
+const deathsEl = document.getElementById('deaths');
+const lvlTitleEl = document.getElementById('lvl-title');
+const menuModal = document.getElementById('menu-modal');
+const winModal = document.getElementById('win-modal');
+
+const LEVEL_NAMES = [
+  "Whispering Path", "Sneaky Bridges", "Angry Orchard", "Slippery Mud", "Giant Leap",
+  "Upside Down", "Spike Valley", "Mirage Woods", "Betrayal Ridge", "The Final Troll"
+];
 
 function showMsg(text, color = '#ff4757') {
   msgEl.textContent = text;
@@ -126,470 +180,471 @@ function showMsg(text, color = '#ff4757') {
   msgTimer = setTimeout(() => { msgEl.style.opacity = '0'; }, 1700);
 }
 
-// Three.js Kurulumu
+// Three.js Setup
 scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 28, 70);
+scene.background = new THREE.Color(0x74c0fc);
+scene.fog = new THREE.Fog(0x74c0fc, 30, 85);
 
-camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 150);
-
+camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 180);
 renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-// Işıklar
-const hemiLight = new THREE.HemisphereLight(0xffffff, 0x3b6e38, 0.9);
-scene.add(hemiLight);
-
+scene.add(new THREE.HemisphereLight(0xffffff, 0x2b5e2a, 0.9));
 const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
-dirLight.position.set(14, 28, 16);
+dirLight.position.set(16, 30, 18);
 dirLight.castShadow = true;
-dirLight.shadow.mapSize.width = 1024;
-dirLight.shadow.mapSize.height = 1024;
-dirLight.shadow.camera.near = 2;
-dirLight.shadow.camera.far = 80;
-const d = 26;
-dirLight.shadow.camera.left = -d;
-dirLight.shadow.camera.right = d;
-dirLight.shadow.camera.top = d;
-dirLight.shadow.camera.bottom = -d;
 scene.add(dirLight);
 
-// Yardımcı Fonksiyon: Platform Ekle
-function addPlatform(x, y, z, w, h, d, color, type = 'solid') {
-  const geo = new THREE.BoxGeometry(w, h, d);
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85 });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(x, y - h / 2, z);
-  mesh.receiveShadow = true;
-  mesh.castShadow = true;
-  scene.add(mesh);
+worldGroup = new THREE.Group();
+scene.add(worldGroup);
 
-  const p = { x, y, z, w, h, d, mesh, type, origY: y - h / 2, triggered: false, timer: 0, falling: false, dy: 0 };
+// Build Player
+playerGroup = new THREE.Group();
+const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0x228be6 }));
+body.position.y = 0.45; body.castShadow = true;
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), new THREE.MeshStandardMaterial({ color: 0xffd8a8 }));
+head.position.y = 1.2; head.castShadow = true;
+const hat = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.2, 0.78), new THREE.MeshStandardMaterial({ color: 0xfa5252 }));
+hat.position.set(0, 1.56, 0.04); hat.castShadow = true;
+playerGroup.add(body, head, hat);
+scene.add(playerGroup);
+
+// Helper Builders
+function clearWorld() {
+  while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
+  platforms = []; trees = []; punchTrees = []; spikes = [];
+  rocks = []; movers = []; boulders = []; invertZones = []; flags = [];
+}
+
+function addPlat(x, y, z, w, h, d, color, type = 'solid', opts = {}) {
+  const mat = new THREE.MeshStandardMaterial({
+    color, roughness: type === 'mud' ? 0.25 : 0.85,
+    transparent: type === 'ghost', opacity: type === 'ghost' ? 0.82 : 1
+  });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, y - h / 2, z);
+  mesh.receiveShadow = true; mesh.castShadow = true;
+  worldGroup.add(mesh);
+  const p = { x, y, z, w, h, d, mesh, type, origY: y - h / 2, origX: x, triggered: false, timer: 0, falling: false, dy: 0, opts };
   platforms.push(p);
+  if (type === 'mover') movers.push(p);
   return p;
 }
 
-// Yardımcı Fonksiyon: Kızgın Ağaç
-function addTree(x, y, z, isPuncher = false) {
+function addTree(x, y, z, isPuncher = false, side = -1) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
-
-  // Gövde
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.45, 0.6, 2.2, 7),
-    new THREE.MeshStandardMaterial({ color: 0x6c4223, roughness: 0.9 })
-  );
-  trunk.position.y = 1.1;
-  trunk.castShadow = true;
-  g.add(trunk);
-
-  // Low-poly yaprak
-  const crown = new THREE.Mesh(
-    new THREE.DodecahedronGeometry(1.45, 0),
-    new THREE.MeshStandardMaterial({ color: 0x2f9e44, roughness: 0.8, flatShading: true })
-  );
-  crown.position.y = 2.9;
-  crown.castShadow = true;
-  g.add(crown);
-
-  // Kızgın Gözler
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.12), eyeMat);
-  eyeL.position.set(-0.35, 2.9, 1.25);
-  const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.12), eyeMat);
-  eyeR.position.set(0.35, 2.9, 1.25);
-  g.add(eyeL, eyeR);
-
-  // Kaşlar
-  const browGeo = new THREE.BoxGeometry(0.4, 0.1, 0.12);
-  const browL = new THREE.Mesh(browGeo, eyeMat);
-  browL.position.set(-0.35, 3.12, 1.26);
-  browL.rotation.z = -0.35;
-  const browR = new THREE.Mesh(browGeo, eyeMat);
-  browR.position.set(0.35, 3.12, 1.26);
-  browR.rotation.z = 0.35;
-  g.add(browL, browR);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 2.1, 7), new THREE.MeshStandardMaterial({ color: 0x6c4223 }));
+  trunk.position.y = 1.05; trunk.castShadow = true; g.add(trunk);
+  const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 0), new THREE.MeshStandardMaterial({ color: 0x2f9e44, flatShading: true }));
+  crown.position.y = 2.8; crown.castShadow = true; g.add(crown);
+  const eMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.12), eMat); e1.position.set(-0.32, 2.8, 1.2);
+  const e2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.12), eMat); e2.position.set(0.32, 2.8, 1.2);
+  g.add(e1, e2);
 
   if (isPuncher) {
-    springMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.12, 1, 6),
-      new THREE.MeshStandardMaterial({ color: 0xced4da, metalness: 0.7 })
-    );
-    springMesh.rotation.z = Math.PI / 2;
-    springMesh.position.set(-0.5, 1.5, 0);
-    springMesh.visible = false;
-    g.add(springMesh);
-
-    gloveMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.48, 10, 10),
-      new THREE.MeshStandardMaterial({ color: 0xe03131, roughness: 0.4 })
-    );
-    gloveMesh.position.set(-0.6, 1.5, 0);
-    gloveMesh.visible = false;
-    g.add(gloveMesh);
-
-    punchTree = { group: g, x, y, z, state: 'idle', ext: 0, timer: 0 };
+    const spring = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 6), new THREE.MeshStandardMaterial({ color: 0xdee2e6 }));
+    spring.rotation.z = Math.PI / 2; spring.visible = false; spring.position.y = 1.4;
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.46, 10, 10), new THREE.MeshStandardMaterial({ color: 0xe03131 }));
+    glove.visible = false; glove.position.y = 1.4;
+    g.add(spring, glove);
+    punchTrees.push({ x, y, z, side, spring, glove, state: 'idle', ext: 0, timer: 0 });
   }
-
-  scene.add(g);
+  worldGroup.add(g);
   trees.push(g);
 }
 
-// 3D Karakter (Mavi Tulum & Kırmızı Şapka)
-function buildPlayer() {
-  playerGroup = new THREE.Group();
-
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(0.75, 0.9, 0.55),
-    new THREE.MeshStandardMaterial({ color: 0x228be6 })
-  );
-  body.position.y = 0.45;
-  body.castShadow = true;
-  playerGroup.add(body);
-
-  const head = new THREE.Mesh(
-    new THREE.BoxGeometry(0.65, 0.65, 0.65),
-    new THREE.MeshStandardMaterial({ color: 0xffd8a8 })
-  );
-  head.position.y = 1.22;
-  head.castShadow = true;
-  playerGroup.add(head);
-
-  const hat = new THREE.Mesh(
-    new THREE.BoxGeometry(0.76, 0.22, 0.78),
-    new THREE.MeshStandardMaterial({ color: 0xfa5252 })
-  );
-  hat.position.set(0, 1.6, 0.05);
-  hat.castShadow = true;
-  playerGroup.add(hat);
-
-  scene.add(playerGroup);
-  player = { x: 0, y: 1.5, z: 4, w: 0.7, d: 0.7 };
+function addSpikeRow(x, y, z, count = 3) {
+  for (let i = 0; i < count; i++) {
+    const sx = x + (i - (count - 1) / 2) * 1.1;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.1, 6), new THREE.MeshStandardMaterial({ color: 0x495057, metalness: 0.6 }));
+    cone.position.set(sx, y - 0.5, z);
+    worldGroup.add(cone);
+    spikes.push({ x: sx, y, z, mesh: cone, active: false, rise: 0 });
+  }
 }
 
-// Bitiş Bayrağı
-function buildFlag() {
-  flagGroup = new THREE.Group();
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8),
-    new THREE.MeshStandardMaterial({ color: 0xe9ecef })
-  );
+function addFallingRock(x, y, z) {
+  const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85, 0), new THREE.MeshStandardMaterial({ color: 0x5c5c5c, flatShading: true }));
+  rock.position.set(x, y + 11, z);
+  rock.visible = false;
+  worldGroup.add(rock);
+  rocks.push({ x, y, z, mesh: rock, triggered: false, vy: 0 });
+}
+
+function addInvertZone(x, y, z, w, d) {
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), new THREE.MeshStandardMaterial({ color: 0x9c36b5, transparent: true, opacity: 0.7 }));
+  pad.position.set(x, y + 0.08, z);
+  worldGroup.add(pad);
+  invertZones.push({ x, y, z, w, d });
+}
+
+function addBoulder(x, y, z) {
+  const b = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3, 1), new THREE.MeshStandardMaterial({ color: 0x6c757d, flatShading: true }));
+  b.position.set(x, y + 1.3, z);
+  worldGroup.add(b);
+  boulders.push({ x, y, z, mesh: b, speed: 0.09, active: false });
+}
+
+function addFlag(x, y, z) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0xf1f3f5 }));
   pole.position.y = 1.6;
-  flagGroup.add(pole);
-
-  const cloth = new THREE.Mesh(
-    new THREE.BoxGeometry(1.2, 0.7, 0.08),
-    new THREE.MeshStandardMaterial({ color: 0xffd43b })
-  );
-  cloth.position.set(0.6, 2.75, 0);
-  cloth.name = 'cloth';
-  flagGroup.add(cloth);
-
-  flagGroup.position.set(0, 2.4, -27);
-  scene.add(flagGroup);
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 0.08), new THREE.MeshStandardMaterial({ color: 0xffd43b }));
+  cloth.position.set(0.6, 2.7, 0); cloth.name = 'cloth';
+  g.add(pole, cloth);
+  g.position.set(x, y, z);
+  worldGroup.add(g);
+  flags.push(g);
 }
 
-// Bölümü Oluştur
-function buildWorld() {
-  // 1. Başlangıç Platformu
-  addPlatform(0, 0, 2, 7, 3, 9, 0x51cf66);
-  // Taş patika süsü
-  addPlatform(0, 0.06, 2, 2.2, 0.12, 8, 0xadb5bd, 'decor');
+// Procedural + Hand-crafted 10 Levels
+function buildLevel(lvl) {
+  clearWorld();
+  invertTimer = 0;
+  invertWarn.style.display = 'none';
+  flagEscapesLeft = lvl >= 9 ? 2 : 1;
 
-  // 2. Tahta Merdiven (Basamaklar)
-  for (let i = 0; i < 6; i++) {
-    addPlatform(0, (i + 1) * 0.4, -2.5 - i * 0.85, 3.2, 0.4, 0.9, 0x9c6644);
+  // Sky tint per difficulty
+  const skyColors = [0x74c0fc, 0x74c0fc, 0x66d9e8, 0x69db7c, 0xffa94d, 0xd0bfff, 0xff8787, 0x495057, 0x343a40, 0x212529];
+  scene.background = new THREE.Color(skyColors[lvl - 1]);
+  scene.fog = new THREE.Fog(skyColors[lvl - 1], 28, 78);
+
+  let z = 0, y = 0;
+  // Starting Island
+  addPlat(0, y, z, 7.5, 3, 7, 0x51cf66);
+  addTree(-2.7, y, z + 1);
+  addTree(2.7, y, z + 1);
+  z -= 6.5;
+
+  // Stairs up
+  for (let i = 0; i < 4; i++) {
+    y += 0.45;
+    addPlat(0, y, z, 3.2, 0.45, 1.1, 0x9c6644);
+    z -= 1.25;
   }
 
-  // 3. Üst Ada (SAFE Tabelası & Sahte Zemin)
-  addPlatform(0, 2.4, -8.5, 7, 3, 4.5, 0x51cf66);
-  addPlatform(0, 2.4, -12.8, 3.4, 0.8, 4.2, 0x4fb348, 'fakeDrop'); // TUZAK 1
+  // Segment count grows from medium (lvl 1) to long (lvl 10)
+  const segments = 3 + Math.floor(lvl * 0.65);
 
-  // Yan güvenli taş yolu (oyuncu uyanırsa soldan zıplayabilir)
-  addPlatform(-3.2, 2.4, -12.8, 1.8, 0.8, 4.2, 0x868e96);
+  for (let s = 0; s < segments; s++) {
+    const segLen = 5.5;
+    // Choose trap style based on level & segment
+    const pattern = (lvl * 3 + s) % 8;
 
-  // 4. Orta Ada (Boks Eldiveni Fırlatan Ağaç)
-  addPlatform(0, 2.4, -17.5, 8, 3, 5.5, 0x51cf66);
-
-  // 5. Çöken Tahta Köprü (TUZAK 2)
-  addPlatform(0, 2.4, -22, 2.8, 0.5, 3.8, 0x8d5524, 'bridge');
-
-  // 6. Bitiş Adası
-  addPlatform(0, 2.4, -28.5, 8, 3, 9, 0x51cf66);
-
-  // "SAFE" Tabelası
-  const signPost = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.08, 1.4),
-    new THREE.MeshStandardMaterial({ color: 0x5c3a1e })
-  );
-  signPost.position.set(1.8, 3.1, -9.8);
-  scene.add(signPost);
-  const signBoard = new THREE.Mesh(
-    new THREE.BoxGeometry(1.4, 0.65, 0.12),
-    new THREE.MeshStandardMaterial({ color: 0xe6ccb2 })
-  );
-  signBoard.position.set(1.8, 3.7, -9.8);
-  scene.add(signBoard);
-
-  // Ağaçlar
-  addTree(-2.5, 0, 4);
-  addTree(2.5, 0, 3);
-  addTree(-2.8, 2.4, -8);
-  addTree(2.9, 2.4, -17.5, true); // TUZAK 3: Yumruk atan ağaç!
-  addTree(-2.9, 2.4, -28);
-  addTree(2.8, 2.4, -30);
-
-  buildPlayer();
-  buildFlag();
-}
-
-function resetPlayer() {
-  player.x = 0; player.y = 1.6; player.z = 4;
-  vel.x = 0; vel.y = 0; vel.z = 0;
-  onGround = false;
-  flagEscaped = false;
-  flagGroup.position.set(0, 2.4, -26.5);
-  flagGroup.getObjectByName('cloth').material.color.set(0xffd43b);
-
-  for (let p of platforms) {
-    if (p.type === 'fakeDrop' || p.type === 'bridge') {
-      p.triggered = false;
-      p.falling = false;
-      p.timer = 0;
-      p.dy = 0;
-      p.mesh.position.y = p.origY;
+    if (lvl === 1 && s === 0) {
+      // Classic Fake Drop
+      addPlat(0, y, z - 1.5, 3.4, 0.8, 4.2, 0x4fb348, 'fakeDrop');
+      addPlat(-3.2, y, z - 1.5, 1.8, 0.8, 4.2, 0x868e96);
+      z -= 6.5;
+    } else if (lvl === 1 && s === 1) {
+      addPlat(0, y, z - 1.5, 7, 3, 5, 0x51cf66);
+      addTree(2.7, y, z - 1.5, true, -1);
+      z -= 6.5;
+    } else if (pattern === 0) {
+      // Bridge trap
+      addPlat(0, y, z - 1.5, 2.8, 0.5, 4.8, 0x8d5524, 'bridge');
+      z -= 6.2;
+    } else if (pattern === 1) {
+      // Punching Tree Island
+      addPlat(0, y, z - 1.5, 7.5, 3, 5.2, 0x51cf66);
+      const side = (s % 2 === 0) ? -1 : 1;
+      addTree(side === -1 ? 2.8 : -2.8, y, z - 1.5, true, side);
+      if (lvl >= 3) addFallingRock(0, y, z - 2);
+      z -= 6.6;
+    } else if (pattern === 2) {
+      // Muddy slippery zone + side spikes
+      addPlat(0, y, z - 1.5, 6.2, 1.5, 5.8, 0x7f4f24, 'mud');
+      if (lvl >= 2) addSpikeRow(0, y, z - 1.5, 2);
+      z -= 7;
+    } else if (pattern === 3) {
+      // Moving platform
+      addPlat(0, y, z - 1.8, 3.2, 0.6, 3.6, 0xf59f00, 'mover', { range: 2.5 + lvl * 0.15, speed: 0.03 + lvl * 0.004 });
+      z -= 6.2;
+    } else if (pattern === 4 && lvl >= 5) {
+      // Fake ghost tile + safe side
+      const ghostLeft = s % 2 === 0;
+      addPlat(ghostLeft ? -1.8 : 1.8, y, z - 1.5, 2.6, 0.8, 4.5, 0x69db7c, 'ghost');
+      addPlat(ghostLeft ? 1.8 : -1.8, y, z - 1.5, 2.6, 0.8, 4.5, 0x868e96);
+      z -= 6.5;
+    } else if (pattern === 5 && lvl >= 6) {
+      // Inverted Controls Island
+      addPlat(0, y, z - 2, 7.5, 2, 6.2, 0x51cf66);
+      addInvertZone(0, y, z - 1, 5.5, 2.6);
+      addSpikeRow(0, y, z - 3.6, 3);
+      z -= 7.5;
+    } else if (pattern === 6 && lvl >= 7) {
+      // Double punch & boulder
+      addPlat(0, y, z - 2, 7.5, 2.5, 7, 0x51cf66);
+      addTree(2.9, y, z - 2, true, -1);
+      addTree(-2.9, y, z - 2, true, 1);
+      if (lvl >= 8) addBoulder(0, y, z - 5);
+      z -= 8;
+    } else {
+      // Safe-looking Fake Drop + Rock
+      addPlat(0, y, z - 1.5, 3.6, 0.8, 4.4, 0x4fb348, 'fakeDrop');
+      addPlat(3.2, y, z - 1.5, 1.8, 0.8, 4.4, 0x868e96);
+      if (lvl >= 3) addFallingRock(3.2, y, z - 1.5);
+      z -= 6.5;
     }
+
+    // Small landing pad between segments
+    addPlat(0, y, z - 1, 5.5, 2.5, 3.2, 0x51cf66);
+    z -= 4;
   }
-  if (punchTree) {
-    punchTree.state = 'idle';
-    punchTree.ext = 0;
-    springMesh.visible = false;
-    gloveMesh.visible = false;
+
+  // Final Island & Flag
+  addPlat(0, y, z - 3.5, 8.5, 3, 11, 0x51cf66);
+  addTree(-3.2, y, z - 3.5);
+  addTree(3.2, y, z - 3.5);
+  addFlag(0, y, z - 2.2);
+
+  player.x = 0; player.y = 1.6; player.z = 1.5;
+  vel.x = 0; vel.y = 0; vel.z = 0;
+  lvlTitleEl.textContent = `🌲 Lvl ${lvl}/10: ${LEVEL_NAMES[lvl - 1]}`;
+}
+
+function openMenu() {
+  gameActive = false;
+  winModal.style.display = 'none';
+  menuModal.style.display = 'flex';
+  const grid = document.getElementById('lvl-grid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= TOTAL_LEVELS; i++) {
+    const b = document.createElement('button');
+    b.className = 'lvl-btn' + (i === currentLevel ? ' active' : '');
+    b.textContent = i;
+    b.onclick = () => startLevel(i);
+    grid.appendChild(b);
   }
+}
+
+function startLevel(lvl) {
+  currentLevel = lvl;
+  menuModal.style.display = 'none';
+  winModal.style.display = 'none';
+  buildLevel(lvl);
+  gameActive = true;
+  showMsg(`Bölüm ${lvl}: ${LEVEL_NAMES[lvl - 1]}`, '#2b8a3e');
+}
+
+function nextLevel() {
+  if (currentLevel < TOTAL_LEVELS) startLevel(currentLevel + 1);
+  else openMenu();
 }
 
 function die(reason) {
   deaths++;
   deathsEl.textContent = deaths;
   showMsg(reason);
-  resetPlayer();
+  buildLevel(currentLevel);
 }
 
-function fullReset() {
-  deaths = 0;
-  deathsEl.textContent = '0';
-  won = false;
-  overlay.style.display = 'none';
-  resetPlayer();
-}
-
-// Dokunmatik Joystick Mantığı
+// Touch Joystick
 const joyZone = document.getElementById('joy-zone');
 const joyKnob = document.getElementById('joy-knob');
 const maxDist = 36;
-
 function updateJoy(touch) {
   const rect = joyZone.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  let dx = touch.clientX - cx;
-  let dy = touch.clientY - cy;
+  let dx = touch.clientX - (rect.left + rect.width / 2);
+  let dy = touch.clientY - (rect.top + rect.height / 2);
   const dist = Math.hypot(dx, dy);
-  if (dist > maxDist) {
-    dx = (dx / dist) * maxDist;
-    dy = (dy / dist) * maxDist;
-  }
+  if (dist > maxDist) { dx = (dx / dist) * maxDist; dy = (dy / dist) * maxDist; }
   joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-  joy.x = dx / maxDist;
-  joy.y = dy / maxDist;
+  joy.x = dx / maxDist; joy.y = dy / maxDist;
 }
-
-joyZone.addEventListener('touchstart', e => {
-  e.preventDefault();
-  joy.active = true;
-  updateJoy(e.touches[0]);
-}, { passive: false });
-joyZone.addEventListener('touchmove', e => {
-  e.preventDefault();
-  if (joy.active) updateJoy(e.touches[0]);
-}, { passive: false });
-const endJoy = () => {
-  joy.active = false;
-  joy.x = 0; joy.y = 0;
-  joyKnob.style.transform = 'translate(0px, 0px)';
-};
+joyZone.addEventListener('touchstart', e => { e.preventDefault(); joy.active = true; updateJoy(e.touches[0]); }, { passive: false });
+joyZone.addEventListener('touchmove', e => { e.preventDefault(); if (joy.active) updateJoy(e.touches[0]); }, { passive: false });
+const endJoy = () => { joy.active = false; joy.x = 0; joy.y = 0; joyKnob.style.transform = 'translate(0,0)'; };
 joyZone.addEventListener('touchend', endJoy);
 joyZone.addEventListener('touchcancel', endJoy);
 
-// Zıpla Butonu
 const btnJump = document.getElementById('btn-jump');
 btnJump.addEventListener('touchstart', e => { e.preventDefault(); jumpPressed = true; }, { passive: false });
 btnJump.addEventListener('touchend', e => { e.preventDefault(); jumpPressed = false; }, { passive: false });
 btnJump.addEventListener('mousedown', () => jumpPressed = true);
 btnJump.addEventListener('mouseup', () => jumpPressed = false);
 
-// Klavye Desteği (Bilgisayardan test için)
 window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'Space') jumpPressed = true; });
 window.addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') jumpPressed = false; });
-
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Ana Oyun Döngüsü
+let tick = 0;
 function animate() {
   requestAnimationFrame(animate);
-  if (won) {
-    renderer.render(scene, camera);
-    return;
+  tick += 0.04;
+  if (!gameActive) { renderer.render(scene, camera); return; }
+
+  // Inverted Controls check
+  let inv = invertTimer > 0 ? -1 : 1;
+  if (invertTimer > 0) {
+    invertTimer--;
+    invertWarn.style.display = 'block';
+    if (invertTimer === 0) invertWarn.style.display = 'none';
   }
 
-  // Hareket Girişi
-  let moveX = joy.x;
-  let moveZ = joy.y;
-  if (keys['KeyA'] || keys['ArrowLeft']) moveX = -1;
-  if (keys['KeyD'] || keys['ArrowRight']) moveX = 1;
-  if (keys['KeyW'] || keys['ArrowUp']) moveZ = -1;
-  if (keys['KeyS'] || keys['ArrowDown']) moveZ = 1;
+  let mx = joy.x * inv, mz = joy.y * inv;
+  if (keys['KeyA'] || keys['ArrowLeft']) mx = -1 * inv;
+  if (keys['KeyD'] || keys['ArrowRight']) mx = 1 * inv;
+  if (keys['KeyW'] || keys['ArrowUp']) mz = -1 * inv;
+  if (keys['KeyS'] || keys['ArrowDown']) mz = 1 * inv;
 
   const speed = 0.14;
-  vel.x = moveX * speed;
-  vel.z = moveZ * speed;
-
-  // Karakter yönü
-  if (Math.hypot(moveX, moveZ) > 0.15) {
-    playerGroup.rotation.y = Math.atan2(moveX, moveZ);
+  // Slippery mud lowers friction
+  let onMud = false;
+  for (let p of platforms) {
+    if (p.type === 'mud' && Math.abs(player.x - p.x) < p.w / 2 && Math.abs(player.z - p.z) < p.d / 2 && Math.abs(player.y - p.y) < 0.8) {
+      onMud = true;
+    }
+  }
+  if (onMud) {
+    vel.x += mx * 0.02; vel.z += mz * 0.02;
+    vel.x *= 0.96; vel.z *= 0.96;
+  } else {
+    vel.x = mx * speed; vel.z = mz * speed;
   }
 
-  // Zıplama
-  if (jumpPressed && onGround) {
-    vel.y = 0.25;
-    onGround = false;
-  }
+  if (Math.hypot(mx, mz) > 0.15) playerGroup.rotation.y = Math.atan2(mx, mz);
+  if (jumpPressed && onGround) { vel.y = 0.25; onGround = false; }
 
-  // Yerçekimi
   vel.y -= 0.013;
-  player.x += vel.x;
-  player.z += vel.z;
-  player.y += vel.y;
+  player.x += vel.x; player.z += vel.z; player.y += vel.y;
   onGround = false;
 
-  // Platform Çarpışmaları
-  for (let p of platforms) {
-    if (p.type === 'decor') continue;
+  // Moving platforms
+  for (let m of movers) {
+    m.mesh.position.x = m.origX + Math.sin(tick * (m.opts.speed * 25)) * m.opts.range;
+    m.x = m.mesh.position.x;
+  }
 
-    if (p.type === 'fakeDrop' && p.triggered) {
-      p.dy += 0.015;
-      p.mesh.position.y -= p.dy;
-    }
-    if (p.type === 'bridge' && p.triggered) {
-      p.timer++;
-      if (p.timer > 18) p.falling = true;
-      if (p.falling) p.mesh.position.y -= 0.18;
-    }
+  // Platform collision
+  for (let p of platforms) {
+    if (p.type === 'fakeDrop' && p.triggered) { p.dy += 0.018; p.mesh.position.y -= p.dy; }
+    if (p.type === 'bridge' && p.triggered) { p.timer++; if (p.timer > 16) p.falling = true; if (p.falling) p.mesh.position.y -= 0.2; }
 
     const topY = p.mesh.position.y + p.h / 2;
     const withinX = Math.abs(player.x - p.x) < (p.w / 2 + 0.28);
     const withinZ = Math.abs(player.z - p.z) < (p.d / 2 + 0.28);
 
-    if (withinX && withinZ && vel.y <= 0 && player.y <= topY + 0.15 && player.y >= topY - 0.8) {
+    if (withinX && withinZ && vel.y <= 0 && player.y <= topY + 0.16 && player.y >= topY - 0.85) {
+      if (p.type === 'ghost') {
+        p.mesh.visible = false;
+        showMsg('Hayalet Blok! İçinden düştün 👻');
+        continue;
+      }
       if (p.type === 'fakeDrop' && !p.triggered) {
-        p.triggered = true;
-        showMsg('HOPA! Tabela yalan söylüyordu 😈');
-      } else if (p.mesh.position.y > -10) {
-        player.y = topY;
-        vel.y = 0;
-        onGround = true;
-        if (p.type === 'bridge' && !p.triggered) {
-          p.triggered = true;
-          showMsg('Köprü çöküyor! Koş!');
-        }
+        p.triggered = true; showMsg('HOPA! Sahte Zemin! 😈');
+      } else if (p.mesh.position.y > -12) {
+        player.y = topY; vel.y = 0; onGround = true;
+        if (p.type === 'bridge' && !p.triggered) { p.triggered = true; showMsg('Köprü çöküyor! Koş!'); }
       }
     }
   }
 
-  // Kızgın Ağaç Boks Eldiveni Tuzağı
-  if (punchTree) {
-    if (punchTree.state === 'idle' && Math.abs(player.z - punchTree.z) < 2.2 && player.x > -1.5 && player.y > 1.8) {
-      punchTree.state = 'punch';
-      springMesh.visible = true;
-      gloveMesh.visible = true;
-      showMsg('AĞAÇ SANA YUMRUK ATTI! 🥊');
+  // Punching Trees
+  for (let pt of punchTrees) {
+    if (pt.state === 'idle' && Math.abs(player.z - pt.z) < 2.2 && Math.abs(player.x - pt.x) < 4.5 && Math.abs(player.y - pt.y) < 2.5) {
+      pt.state = 'punch'; pt.spring.visible = true; pt.glove.visible = true;
+      showMsg('Ağaç yumruk attı! 🥊');
     }
-    if (punchTree.state === 'punch') {
-      punchTree.ext += 0.32;
-      if (punchTree.ext >= 3.4) {
-        punchTree.state = 'retract';
-        punchTree.timer = 18;
-      }
-    } else if (punchTree.state === 'retract') {
-      if (punchTree.timer > 0) punchTree.timer--;
-      else {
-        punchTree.ext -= 0.14;
-        if (punchTree.ext <= 0) {
-          punchTree.ext = 0;
-          punchTree.state = 'idle';
-          springMesh.visible = false;
-          gloveMesh.visible = false;
-        }
-      }
+    if (pt.state === 'punch') {
+      pt.ext += 0.34; if (pt.ext >= 3.4) { pt.state = 'retract'; pt.timer = 16; }
+    } else if (pt.state === 'retract') {
+      if (pt.timer > 0) pt.timer--;
+      else { pt.ext -= 0.16; if (pt.ext <= 0) { pt.ext = 0; pt.state = 'idle'; pt.spring.visible = false; pt.glove.visible = false; } }
     }
-
-    if (punchTree.ext > 0.1) {
-      springMesh.scale.y = punchTree.ext;
-      springMesh.position.x = -punchTree.ext / 2;
-      gloveMesh.position.x = -punchTree.ext;
-
-      const gx = punchTree.x - punchTree.ext;
-      const gz = punchTree.z;
-      if (Math.hypot(player.x - gx, player.z - gz) < 0.9 && Math.abs(player.y - punchTree.y - 1) < 1.5) {
-        player.x -= 2.2;
-        vel.y = 0.22;
+    if (pt.ext > 0.1) {
+      pt.spring.scale.y = pt.ext;
+      pt.spring.position.x = (pt.ext / 2) * pt.side;
+      pt.glove.position.x = pt.ext * pt.side;
+      const gx = pt.x + pt.ext * pt.side;
+      if (Math.hypot(player.x - gx, player.z - pt.z) < 0.9 && Math.abs(player.y - pt.y - 0.8) < 1.5) {
+        player.x += pt.side * 2.2; vel.y = 0.22;
       }
     }
   }
 
-  // Bayrak Kontrolü (Kaçan Fake Finish!)
-  const fDist = Math.hypot(player.x - flagGroup.position.x, player.z - flagGroup.position.z);
-  if (fDist < 1.3 && Math.abs(player.y - 2.4) < 1.8) {
-    if (!flagEscaped) {
-      flagEscaped = true;
-      flagGroup.position.z = -31.8;
-      flagGroup.getObjectByName('cloth').material.color.set(0x40c057);
-      showMsg('Şaka yaptım, biraz daha gel 😂', '#f59f00');
-    } else {
-      won = true;
-      document.getElementById('final-deaths').textContent = deaths;
-      overlay.style.display = 'flex';
+  // Spikes
+  for (let sp of spikes) {
+    if (!sp.active && Math.hypot(player.x - sp.x, player.z - sp.z) < 2.4 && Math.abs(player.y - sp.y) < 1.5) {
+      sp.active = true;
+    }
+    if (sp.active && sp.rise < 1) { sp.rise += 0.14; sp.mesh.position.y = sp.y - 0.5 + sp.rise * 1.05; }
+    if (sp.active && Math.hypot(player.x - sp.x, player.z - sp.z) < 0.6 && Math.abs(player.y - sp.y) < 0.9) {
+      die('Dikenlere battın! 🌵'); return;
     }
   }
 
-  // Düşme Kontrolü
-  if (player.y < -5.5) {
-    die('Boşluğa düştün! 🕳️');
+  // Falling Rocks
+  for (let r of rocks) {
+    if (!r.triggered && Math.hypot(player.x - r.x, player.z - r.z) < 2.8) {
+      r.triggered = true; r.mesh.visible = true; showMsg('Yukarı bak! Kaya düşüyor 🪨');
+    }
+    if (r.triggered && r.mesh.position.y > r.y - 1) {
+      r.vy += 0.025; r.mesh.position.y -= r.vy;
+      if (Math.hypot(player.x - r.x, player.z - r.z) < 0.95 && Math.abs(player.y - r.mesh.position.y) < 1.1) {
+        die('Kafana kaya düştü! 🪨'); return;
+      }
+    }
   }
 
-  // Karakter pozisyonu güncelle
+  // Invert Control Zones
+  for (let iz of invertZones) {
+    if (Math.abs(player.x - iz.x) < iz.w / 2 && Math.abs(player.z - iz.z) < iz.d / 2 && Math.abs(player.y - iz.y) < 1.5) {
+      if (invertTimer === 0) showMsg('Kontroller TERSİNE döndü! 🔄', '#9c36b5');
+      invertTimer = 180;
+    }
+  }
+
+  // Boulders
+  for (let b of boulders) {
+    if (!b.active && Math.abs(player.z - b.z) < 6) b.active = true;
+    if (b.active) {
+      b.mesh.position.z += b.speed;
+      b.mesh.rotation.x += 0.08;
+      if (Math.hypot(player.x - b.mesh.position.x, player.z - b.mesh.position.z) < 1.25 && Math.abs(player.y - b.y) < 1.8) {
+        die('Dev kaya seni ezdi! 💥'); return;
+      }
+    }
+  }
+
+  // Flags (Escaping Fake Finish)
+  for (let f of flags) {
+    if (Math.hypot(player.x - f.position.x, player.z - f.position.z) < 1.4 && Math.abs(player.y - f.position.y) < 2) {
+      if (flagEscapesLeft > 0) {
+        flagEscapesLeft--;
+        f.position.z -= 4.2;
+        if (flagEscapesLeft === 0) f.getObjectByName('cloth').material.color.set(0x40c057);
+        showMsg(flagEscapesLeft > 0 ? 'Biraz daha gel 😂' : 'Tamam bu sefer gerçek!', '#f59f00');
+      } else {
+        gameActive = false;
+        document.getElementById('win-title').textContent = currentLevel === TOTAL_LEVELS ? 'SEZON 1 TAMAMLANDI! 🏆' : `BÖLÜM ${currentLevel} GEÇİLDİ! 🎉`;
+        document.getElementById('win-desc').textContent = `Toplam ölüm: ${deaths}`;
+        document.getElementById('btn-next').style.display = currentLevel < TOTAL_LEVELS ? 'inline-block' : 'none';
+        winModal.style.display = 'flex';
+      }
+    }
+  }
+
+  if (player.y < -6) die('Boşluğa düştün! 🕳️');
+
   playerGroup.position.set(player.x, player.y, player.z);
-
-  // İzometrik / Üstten takip kamerası
-  const camTargetX = player.x;
-  const camTargetY = player.y + 9.5;
-  const camTargetZ = player.z + 10.5;
-  camera.position.x += (camTargetX - camera.position.x) * 0.08;
-  camera.position.y += (camTargetY - camera.position.y) * 0.08;
-  camera.position.z += (camTargetZ - camera.position.z) * 0.08;
+  camera.position.x += (player.x - camera.position.x) * 0.09;
+  camera.position.y += (player.y + 9.5 - camera.position.y) * 0.09;
+  camera.position.z += (player.z + 10.5 - camera.position.z) * 0.09;
   camera.lookAt(player.x, player.y + 1, player.z - 1.5);
 
   renderer.render(scene, camera);
 }
 
-buildWorld();
+openMenu();
 animate();
 </script>
 </body>
